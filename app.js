@@ -3,11 +3,14 @@ const LABELS = ['(a)', '(b)', '(c)', '(d)'];
 let DATA = null, test = null, view = 'home';
 
 let LANG = localStorage.getItem('ntpc-lang') || 'hi';
+let DIFF = localStorage.getItem('ntpc-diff') || 'easy';
+function setDiff(d){ DIFF=d; localStorage.setItem('ntpc-diff',d); home(); }
+function diffQs(s){ return s.questions.filter(q=>(q.difficulty||'easy')===DIFF); }
 const STR = {
 hi:{sub:'RRB NTPC Graduate CBT-1 • 600 प्रश्न • PYQ पैटर्न',foot:'गलत उत्तर पर 1/3 अंक कटता है। करेंट अफेयर्स जून-दिसंबर 2026 पर केंद्रित हैं।',
 home:'होम',tests:'टेस्ट',dashboard:'एनालाइज़र',results:'परिणाम',leaderboard:'लीडरबोर्ड',profile:'प्रोफ़ाइल',
 choose:'आज का अभ्यास चुनो',hero:'हर सेट में 100 प्रश्न, 60 मिनट। परीक्षा जैसा माहौल चाहिए तो <b>Mock Mode</b>, तुरंत सही-गलत जानना है तो <b>Practice Mode</b>।',
-full:'Full Mock (100 प्रश्न, सभी विषय)',wrong:'गलत प्रश्न दोहराओ',qs:'प्रश्न',min:'मिनट',best:'सर्वश्रेष्ठ स्कोर',
+full:'Full Mock (40 GA + 30 Maths + 30 Reasoning, 90 मिनट)',wrong:'गलत प्रश्न दोहराओ',qs:'प्रश्न',min:'मिनट',best:'सर्वश्रेष्ठ स्कोर',
 back:'← वापस',time:'समय',done:'हल किए',prev:'← पिछला',next:'अगला →',check:'उत्तर जाँचो',submit:'जमा करो',submitTest:'टेस्ट जमा करो',
 correct:'सही उत्तर',wrongAns:'गलत। सही उत्तर',result:'परिणाम',right:'सही',wrong2:'गलत',skipped:'छोड़े',allSets:'सभी सेट',
 review:'उत्तर समीक्षा',your:'तुम्हारा उत्तर',left:'छोड़ा गया',quit:'टेस्ट छोड़ दें? प्रगति बची रहेगी, बाद में जारी रख सकते हो।',
@@ -23,7 +26,7 @@ weakNone:'कोई कमज़ोर विषय नहीं मिला।
 en:{sub:'RRB NTPC Graduate CBT-1 • 600 Questions • PYQ Pattern',foot:'1/3 mark is deducted for a wrong answer. Current affairs focus on June-December 2026.',
 home:'Home',tests:'Tests',dashboard:'Analyzer',results:'Results',leaderboard:'Leaderboard',profile:'Profile',
 choose:"Choose today's practice",hero:'100 questions per set, 60 minutes. <b>Mock Mode</b> for exam feel, <b>Practice Mode</b> for instant feedback.',
-full:'Full Mock (100 questions, all subjects)',wrong:'Revise wrong questions',qs:'questions',min:'minutes',best:'Best score',
+full:'Full Mock (40 GA + 30 Maths + 30 Reasoning, 90 min)',wrong:'Revise wrong questions',qs:'questions',min:'minutes',best:'Best score',
 back:'← Back',time:'Time',done:'Answered',prev:'← Previous',next:'Next →',check:'Check answer',submit:'Submit',submitTest:'Submit test',
 correct:'Correct answer',wrongAns:'Wrong. Correct answer',result:'Result',right:'Correct',wrong2:'Wrong',skipped:'Skipped',allSets:'All sets',
 review:'Answer review',your:'Your answer',left:'Skipped',quit:'Leave this test? Progress is saved, you can resume later.',
@@ -39,7 +42,7 @@ weakNone:'No weak topic found. Great going!',hello:'Ready?',practice:'Practice',
 hinglish:{sub:'RRB NTPC Graduate CBT-1 • 600 Sawal • PYQ Pattern',foot:'Galat uttar par 1/3 ank kat-ta hai. Current affairs June-December 2026 par focus hain.',
 home:'Home',tests:'Test',dashboard:'Analyzer',results:'Result',leaderboard:'Leaderboard',profile:'Profile',
 choose:'Aaj ka practice chuno',hero:'Har set me 100 sawal, 60 minute. Exam jaisa mahaul chahiye to <b>Mock Mode</b>, turant sahi-galat janna hai to <b>Practice Mode</b>.',
-full:'Full Mock (100 sawal, sabhi subject)',wrong:'Galat sawal dohrao',qs:'sawal',min:'minute',best:'Best score',
+full:'Full Mock (40 GA + 30 Maths + 30 Reasoning, 90 minute)',wrong:'Galat sawal dohrao',qs:'sawal',min:'minute',best:'Best score',
 back:'← Wapas',time:'Samay',done:'Hal kiye',prev:'← Pichhla',next:'Agla →',check:'Uttar jaancho',submit:'Jama karo',submitTest:'Test jama karo',
 correct:'Sahi uttar',wrongAns:'Galat. Sahi uttar',result:'Parinaam',right:'Sahi',wrong2:'Galat',skipped:'Chhode',allSets:'Sabhi set',
 review:'Uttar review',your:'Tumhara uttar',left:'Chhoda gaya',quit:'Test chhod dein? Progress bachi rahegi, baad me jaari rakh sakte ho.',
@@ -185,26 +188,37 @@ function home(){
   }
   html+=`<div class="hero"><h2>${T().welcome}${p?', '+esc(p.name):''}! ${T().hello}</h2>
     <p>${T().hero}</p>
+    <div class="row" style="margin-bottom:12px">
+      ${[['easy','Easy'],['medium','Medium'],['hard','Hard']].map(([d,n])=>
+        `<button class="${DIFF===d?'btn':'btn2'}" onclick="setDiff('${d}')">${n}</button>`).join('')}
+    </div>
     <div class="row"><button class="btn" onclick="startFull()">${T().full}</button>
     ${wrongCount?`<button class="btn2" onclick="startWrong()">${T().wrong} (${wrongCount})</button>`:''}</div></div>
     <div class="grid">`;
   DATA.sets.forEach((s,i)=>{
     html+=`<div class="card"><h3>${esc(setName(s))}</h3>
-      <div class="meta">${s.questions.length} ${T().qs} • 60 ${T().min}</div>
+      <div class="meta">${diffQs(s).length} ${T().qs} • ${DIFF} • 60 ${T().min}</div>
       <div class="best">${best[i]!==undefined?T().best+': '+best[i]+' / 100':''}</div>
-      <div class="row"><button class="btn" onclick="startSet(${i},'mock')">${T().mock} Mode</button>
-      <button class="btn2" onclick="startSet(${i},'practice')">${T().practice}</button></div></div>`;
+      <div class="row"><button class="btn" ${diffQs(s).length?'':'disabled'} onclick="startSet(${i},'mock')">${T().mock} Mode</button>
+      <button class="btn2" ${diffQs(s).length?'':'disabled'} onclick="startSet(${i},'practice')">${T().practice}</button></div></div>`;
   });
   app.innerHTML=html+'</div>';
 }
 
 // ---------- test ----------
-function startSet(i,mode){ begin(setName(DATA.sets[i]),prepare(DATA.sets[i].questions),mode,i); }
-function startFull(){ begin(T().full,prepare(DATA.sets.flatMap(s=>s.questions)).slice(0,100),'mock',-1); }
+function startSet(i,mode){ const qs=diffQs(DATA.sets[i]); if(qs.length) begin(setName(DATA.sets[i])+' ('+DIFF+')',prepare(qs),mode,i); }
+function startFull(){
+  const pool=s=>{ const d=diffQs(s); return d.length?d:s.questions; };
+  const ga=DATA.sets.slice(0,5).flatMap(pool);
+  const maths=pool(DATA.sets[5]).filter(q=>q.topic==='गणित');
+  const reasoning=pool(DATA.sets[5]).filter(q=>q.topic==='रीज़निंग');
+  const qs=[...prepare(ga).slice(0,40),...prepare(maths).slice(0,30),...prepare(reasoning).slice(0,30)];
+  begin(T().full,qs,'mock',-1,90);
+}
 function startWrong(){ const w=pget('wrong',[]); if(w.length) begin(T().wrong,prepare(w),'practice',-2); }
-function begin(name,qs,mode,setIdx){
+function begin(name,qs,mode,setIdx,durationMin=60){
   test={name,qs,answers:Array(qs.length).fill(-1),cur:0,mode,setIdx,checked:{},
-        endsAt:Date.now()+60*60*1000,timerId:null,startedAt:Date.now()};
+        endsAt:Date.now()+durationMin*60*1000,timerId:null,startedAt:Date.now()};
   saveProgress(); renderQ();
   if(mode==='mock'){ test.timerId=setInterval(tick,1000); tick(); }
 }
@@ -420,4 +434,5 @@ async function loadOnlineLeaderboard(){
   }catch(e){}
 }
 
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 init().catch(()=>{ app.innerHTML='<p>'+T().loading+'</p>'; });
