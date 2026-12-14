@@ -1,4 +1,4 @@
-const CACHE = 'mocktest-v2';
+const CACHE = 'mocktest-v3';
 const SHELL = [
   './',
   './index.html',
