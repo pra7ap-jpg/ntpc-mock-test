@@ -237,3 +237,10 @@ textarea.field{min-height:84px;resize:vertical}
 .exam-select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
 .exam-title{flex:1 1 140px;min-width:0;font-size:17px;line-height:1.3}
 @media(max-width:560px){.exam-head{gap:8px}.exam-title{flex-basis:calc(100% - 130px);font-size:16px}.exam-head .langsel{order:3}.exam-head .timer{order:4;margin-left:auto}}
+
+/* report question + login cleanup 14 Dec */
+.logo{background:none;border:0;cursor:pointer;font:inherit;color:inherit;padding:0}
+.report-reasons{display:grid;gap:9px;margin:14px 0}
+.report-opt{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer}
+.report-opt:has(input:checked){border-color:var(--orange);background:#fff7ed}
+.report-card{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}

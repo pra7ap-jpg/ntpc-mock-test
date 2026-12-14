@@ -277,12 +277,11 @@ function shell(active, inner) {
   const nav = [['home', 'home', T().home], ['tests', 'tests', T().tests], ['progress', 'chart', T().progress], ['profile', 'user', T().profile]];
   app.innerHTML =
     '<header class="topbar"><div class="topbar-in">' +
-      '<a class="logo" href="#/home"><span class="logo-mark">' + icon('cap', 21).replace('currentColor', '#fff') + '</span>MockTest</a>' +
+      '<button class="logo" onclick="go(\'home\')"><span class="logo-mark">' + icon('cap', 21).replace('currentColor', '#fff') + '</span>MockTest</button>' +
       '<nav class="topnav">' + nav.map(([v, ic, n]) => '<button class="' + (active === v ? 'on' : '') + '" onclick="go(\'' + v + '\')">' + n + '</button>').join('') + '</nav>' +
       '<span style="margin-left:auto"></span>' + langSel() +
     '</div></header>' +
     '<main class="wrap">' + inner +
-      '<div class="footer">MockTest - free mock tests for every aspirant. Practice. Analyze. Improve.</div>' +
     '</main>' +
     '<nav class="bottomnav"><div class="bottomnav-in">' +
       nav.map(([v, ic, n]) => '<button class="' + (active === v ? 'on' : '') + '" onclick="go(\'' + v + '\')">' + icon(ic, 23) + n + '</button>').join('') +
@@ -339,9 +338,7 @@ function viewLogin() {
     (SUPA_ON ? '' : '<div class="notice blue">' + T().setupPending + '</div>') +
     '<button class="google-btn" onclick="loginGoogle()">' + GOOGLE_G + T().loginGoogle + '</button>' +
     '<div class="divider">or</div>' +
-    '<label class="flabel" for="guestName">Your name</label>' +
-    '<input class="field" id="guestName" placeholder="e.g. Rajesh Kumar" autocomplete="name">' +
-    '<button class="btn blue block" style="margin-top:14px" onclick="loginGuest()">' + icon('user', 19) + T().guest + '</button>' +
+    '<button class="btn blue block" onclick="loginGuest()">' + icon('user', 19) + T().guest + '</button>' +
     (SUPA_ON
       ? '<div class="divider">email login</div>' +
         '<input class="field" id="magicEmail" type="email" placeholder="you@example.com" autocomplete="email">' +
@@ -351,14 +348,10 @@ function viewLogin() {
       ? '<div class="divider">saved profiles on this device</div>' +
         existing.map(p => '<button class="btn2 block" style="width:100%;margin-bottom:9px;justify-content:flex-start" onclick="pickProfile(\'' + p.id + '\')">' + avatarHtml(p) + '<span>' + esc(p.name) + '</span><span class="badge grey">' + esc(p.provider || 'guest') + '</span></button>').join('')
       : '') +
-    '<p class="small muted" style="margin-top:18px">No payment. No hidden charges. Free for every newcomer.</p>' +
     '</div></div>';
 }
 function loginGuest() {
-  const input = document.getElementById('guestName');
-  const name = (input && input.value.trim()) || 'Guest Student';
-  const id = 'guest_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-  upsertProfile({ id, name, email: '', avatar: '', provider: 'guest' });
+  upsertProfile({ id: 'guest', name: 'Guest', email: '', avatar: '', provider: 'guest' });
   go('home');
 }
 function pickProfile(id) { setCurrent(id); go('home'); }
@@ -580,7 +573,8 @@ function renderExam() {
     '<div class="exam-grid"><section class="qcard">' +
       '<div class="row between"><div class="qnum">' + T().questions + ' ' + (TEST.cur + 1) + ' / ' + TEST.qs.length +
         (x.topic ? ' - ' + esc(topicName(x.topic)) : '') + ' - ' + T().answered + ': ' + done + '</div>' +
-      '<button class="icon-btn ' + (isBookmarked ? 'on' : '') + '" onclick="toggleBookmark()" title="' + T().bookmarks + '" aria-label="' + T().bookmarks + '">' + icon('bookmark', 19) + '</button></div>' +
+      '<span class="row" style="gap:8px"><button class="icon-btn ' + (isBookmarked ? 'on' : '') + '" onclick="toggleBookmark()" title="' + T().bookmarks + '" aria-label="' + T().bookmarks + '">' + icon('bookmark', 19) + '</button>' +
+      '<button class="icon-btn" onclick="openReport()" title="Report question" aria-label="Report question">' + icon('flag', 19) + '</button></span></div>' +
       '<div class="qtext">' + esc(qText(x)) + '</div>' + opts +
       '<div class="exam-nav">' +
         '<button class="btn2" onclick="goQuestion(' + (TEST.cur - 1) + ')" ' + (TEST.cur === 0 ? 'disabled' : '') + '>' + icon('back', 16) + T().prev + '</button>' +
@@ -637,6 +631,31 @@ function quitExam() {
   clearInterval(timerInt);
   toast(T().saved);
   go('home');
+}
+function openReport() {
+  const x = TEST.qs[TEST.cur];
+  const reasons = ['Wrong answer', 'Wrong question', 'Spelling mistake', 'Duplicate question', 'Other'];
+  showModal('<div class="row between"><h2>Report Question</h2>' +
+    '<button class="icon-btn" onclick="closeModal()" aria-label="Close">' + icon('x', 20) + '</button></div>' +
+    '<p class="muted small">' + esc(qText(x)) + '</p>' +
+    '<div class="report-reasons">' + reasons.map(r =>
+      '<label class="report-opt"><input type="radio" name="reportReason" value="' + r + '"> ' + r + '</label>').join('') + '</div>' +
+    '<textarea class="field" id="reportNote" rows="3" placeholder="Anything else? (optional)"></textarea>' +
+    '<button class="btn block" style="margin-top:14px" onclick="submitReport()">' + icon('flag', 18) + 'Send Report</button>');
+}
+function submitReport() {
+  const x = TEST.qs[TEST.cur];
+  const sel = document.querySelector('input[name="reportReason"]:checked');
+  if (!sel) { toast('Please choose a reason.'); return; }
+  const p = currentProfile();
+  const reports = lsGet('mt_reports', []);
+  reports.unshift({ id: Date.now(), qid: x.id, question: x.q_en || x.q, questionHi: x.q,
+    options: x.options_en || x.options, answer: x.answer, topic: x.topic || '',
+    reason: sel.value, note: document.getElementById('reportNote').value.trim(),
+    by: p ? p.name : 'Guest', test: TEST.title, at: new Date().toISOString(), status: 'open' });
+  lsSet('mt_reports', reports.slice(0, 500));
+  closeModal();
+  toast('Report sent. Thank you.');
 }
 function toggleBookmark() {
   const x = TEST.qs[TEST.cur];
@@ -986,7 +1005,6 @@ function viewProfile() {
       profileRow('bookmark', T().bookmarks, "go('bookmarks')") +
       profileRow('trophy', T().leaderboard, "go('leaderboard')") +
       profileRow('refresh', T().reviseWrong, 'practiceWrong()') +
-      profileRow('settings', T().admin, "location.hash='#/admin'") +
     '</section>' +
     '<button class="btn2 block" style="width:100%;color:var(--red)" onclick="logout()">' + icon('logout', 18) + T().logout + '</button>'
   );
@@ -1013,13 +1031,14 @@ function viewAdmin() {
       '</div></div>';
     return;
   }
-  const tabs = [['questions', 'Question Bank'], ['add', 'Add Question'], ['csv', 'CSV Upload'], ['tests', 'Create Test'], ['users', 'Users'], ['reports', 'Reports']];
+  const tabs = [['questions', 'Question Bank'], ['add', 'Add Question'], ['csv', 'CSV Upload'], ['tests', 'Create Test'], ['users', 'Users'], ['qreports', 'Reported Questions'], ['reports', 'Reports']];
   let body = '';
   if (ADMIN_TAB === 'questions') body = adminQuestions();
   else if (ADMIN_TAB === 'add') body = adminAddForm();
   else if (ADMIN_TAB === 'csv') body = adminCsv();
   else if (ADMIN_TAB === 'tests') body = adminTests();
   else if (ADMIN_TAB === 'users') body = adminUsers();
+  else if (ADMIN_TAB === 'qreports') body = adminQReports();
   else body = adminReports();
   shell('profile',
     '<div class="row between"><h1 style="font-size:25px;font-weight:800">' + T().admin + '</h1>' +
@@ -1204,6 +1223,31 @@ function adminRemoveUser(id) {
   saveProfiles(profiles().filter(p => p.id !== id));
   ['attempts', 'progress', 'bookmarks', 'wrong'].forEach(k => localStorage.removeItem('mt_' + k + '_' + id));
   toast('Profile removed.'); route();
+}
+function adminQReports() {
+  const reports = lsGet('mt_reports', []);
+  if (!reports.length) return '<section class="card empty"><div class="onboard-art">' + icon('flag', 40) + '</div><h3>No reported questions</h3><p>When a student reports a question during a test, it will appear here.</p></section>';
+  return '<section class="card"><h2 style="font-size:19px;font-weight:800;margin-bottom:12px">Reported Questions (' + reports.length + ')</h2>' +
+    reports.map(r =>
+      '<div class="report-card"><div class="row between"><span class="badge ' + (r.status === 'open' ? 'amber' : '') + '">' + esc(r.reason) + '</span>' +
+      '<span class="small muted">' + esc(new Date(r.at).toLocaleString()) + '</span></div>' +
+      '<p style="font-weight:700;margin:10px 0 6px">' + esc(r.question) + '</p>' +
+      '<p class="small muted" style="margin:0 0 6px">' + esc(r.questionHi || '') + '</p>' +
+      '<p class="small" style="margin:0 0 6px">Correct answer: <b>' + esc(r.options[r.answer]) + '</b> | Topic: ' + esc(topicName(r.topic)) + ' | Test: ' + esc(r.test) + ' | By: ' + esc(r.by) + '</p>' +
+      (r.note ? '<p class="small" style="margin:0 0 8px">Note: ' + esc(r.note) + '</p>' : '') +
+      '<div class="row"><button class="small-btn" onclick="adminEdit(\'' + esc(r.qid) + '\')">' + icon('edit', 14) + 'Edit Question</button>' +
+      (r.status === 'open' ? '<button class="small-btn" onclick="resolveReport(' + r.id + ')">' + icon('check', 14) + 'Mark Resolved</button>' : '<span class="badge">Resolved</span>') +
+      '<button class="small-btn danger" onclick="deleteReport(' + r.id + ')">' + icon('trash', 14) + 'Delete</button></div></div>'
+    ).join('') + '</section>';
+}
+function resolveReport(id) {
+  const reports = lsGet('mt_reports', []);
+  const r = reports.find(x => x.id === id);
+  if (r) r.status = 'resolved';
+  lsSet('mt_reports', reports); route();
+}
+function deleteReport(id) {
+  lsSet('mt_reports', lsGet('mt_reports', []).filter(x => x.id !== id)); route();
 }
 function adminReports() {
   let totalAttempts = 0, scoreSum = 0;
