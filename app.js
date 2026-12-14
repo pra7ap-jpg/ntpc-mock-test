@@ -370,7 +370,7 @@ async function logout() {
 
 /* ---------- Home ---------- */
 function categoryCards() {
-  return '<div class="grid">' + CATEGORIES.map(c =>
+  return '<div class="grid cat-grid">' + CATEGORIES.map(c =>
     '<button class="cat-card ' + (CAT === c.id ? 'on' : '') + '" onclick="pickCategory(\'' + c.id + '\')">' +
       '<span class="cat-icon" style="background:' + c.soft + ';color:' + c.color + '">' + icon(c.icon, 26) + '</span>' +
       '<h3>' + c.name + '</h3><div class="muted small">' + c.sub + '</div>' +
@@ -379,9 +379,7 @@ function categoryCards() {
 }
 function pickCategory(id) {
   CAT = id; localStorage.setItem('mt_cat', id);
-  const c = CATEGORIES.find(x => x.id === id);
-  if (!c.active) toast(c.name + ' tests are coming soon. Railway is live now.');
-  route();
+  go('tests');
 }
 function testCard(t) {
   const attempts = pGet('attempts', []).filter(a => a.testId === t.id);
@@ -436,6 +434,10 @@ function viewTests() {
   shell('tests',
     '<h1 style="font-size:26px;font-weight:800;margin-bottom:6px">' + T().tests + '</h1>' +
     '<p class="muted" style="margin:0 0 16px">All tests are free. Pick a level and start.</p>' +
+    '<div class="exam-select-row"><label for="examSelect">' + icon('target', 18) + 'Exam</label>' +
+      '<select id="examSelect" class="exam-select" onchange="pickCategory(this.value)">' +
+      CATEGORIES.map(c => '<option value="' + c.id + '"' + (CAT === c.id ? ' selected' : '') + '>' + c.name + ' - ' + c.sub + (c.active ? '' : ' (' + T().comingSoon + ')') + '</option>').join('') +
+      '</select></div>' +
     '<div class="row" style="margin-bottom:6px"><span class="small muted" style="font-weight:700">Level:</span>' +
       ['easy', 'medium', 'hard'].map(d => '<button class="chip ' + (DIFF === d ? 'on' : '') + '" onclick="setDiff(\'' + d + '\')">' + d.charAt(0).toUpperCase() + d.slice(1) + '</button>').join('') +
     '</div>' +
@@ -560,7 +562,7 @@ function renderExam() {
   app.innerHTML = '<main class="exam-wrap">' +
     '<div class="exam-head">' +
       '<button class="btn2" onclick="quitExam()">' + icon('back', 17) + T().back + '</button>' +
-      '<b class="grow" style="font-size:17px">' + esc(TEST.title) + '</b>' +
+      '<b class="exam-title">' + esc(TEST.title) + '</b>' +
       langSel() +
       '<button class="icon-btn" onclick="toggleFullscreen()" title="' + (fsOn ? T().exitFs : T().fullscreen) + '" aria-label="' + T().fullscreen + '">' + icon(fsOn ? 'compress' : 'expand', 20) + '</button>' +
       '<span class="timer" id="timer">' + icon('clock', 17) + '<span id="timerText">--:--</span></span>' +
