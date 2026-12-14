@@ -38,7 +38,7 @@ button:disabled{opacity:.45;cursor:default}
 .qnum{color:var(--muted);font-size:13.5px;font-weight:700}
 .qtext{font-size:19px;font-weight:700;line-height:1.55;margin:8px 0 18px}
 .opt{display:block;width:100%;text-align:left;background:#fbfdfc;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;font-weight:600;font-size:16.5px;color:var(--text)}
-.opt.sel{border-color:var(--green);background:#e9f6ee}
+.opt.sel{border-color:#2563eb;background:#e8effc}
 .opt.right{border-color:var(--green);background:#dff3e6}
 .opt.wrong{border-color:var(--red);background:#fdecea}
 .feedback{font-weight:800;margin:6px 0 12px}.feedback.ok{color:var(--green)}.feedback.no{color:var(--red)}
