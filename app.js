@@ -473,6 +473,14 @@ function instRow(ic, label, val) {
   return '<div class="inst-row"><span class="inst-icon">' + icon(ic, 20) + '</span><div><div class="small muted" style="font-weight:700">' + esc(label) + '</div><div style="font-weight:700">' + esc(val) + '</div></div></div>';
 }
 function closeModal() { const m = document.getElementById('modalBack'); if (m) m.remove(); }
+function showModal(inner) {
+  closeModal();
+  const back = document.createElement('div');
+  back.className = 'modal-back'; back.id = 'modalBack';
+  back.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' + inner + '</div>';
+  back.addEventListener('click', e => { if (e.target === back) closeModal(); });
+  document.body.appendChild(back);
+}
 
 /* ---------- Attempt engine ---------- */
 let TEST = null;
