@@ -271,7 +271,7 @@ function renderQ(){
     <div class="palette">${palette}</div>`;
   if(mode==='mock') tick();
 }
-function pick(i){ if(test.mode==='practice'&&test.checked[test.cur])return; test.answers[test.cur]=i; saveProgress(); renderQ(); }
+function pick(i){ if(test.mode==='practice'&&test.checked[test.cur])return; test.answers[test.cur]=i; if(test.mode==='practice')test.checked[test.cur]=true; saveProgress(); renderQ(); }
 function check(){ test.checked[test.cur]=true; saveProgress(); renderQ(); }
 function go(i){ if(i<0||i>=test.qs.length)return; test.cur=i; saveProgress(); renderQ(); window.scrollTo(0,0); }
 function quit(){ if(confirm(T().quit)){ clearInterval(test.timerId); test=null; route('home'); } }
